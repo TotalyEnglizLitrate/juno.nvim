@@ -231,11 +231,13 @@ function render.render(buf, data, target_cell_id)
                 -- Render the cell block
                 local cell_lines, h_new, out_objs = render_cell_block(cell, list_idx, lang)
 
+                -- Clear old output extmarks *before* replacing lines. Replacing lines
+                -- collapses marks from the deleted rows onto the edge of the new text,
+                -- which can land outside the old range and leave stale headers behind.
+                vim.api.nvim_buf_clear_namespace(buf, core.ns.out, block_start, block_end)
+
                 -- Replace only the cell's lines in the buffer
                 vim.api.nvim_buf_set_lines(buf, block_start, block_end, false, cell_lines)
-
-                -- Clear old extmarks in the output namespace range for this block
-                vim.api.nvim_buf_clear_namespace(buf, core.ns.out, block_start, block_end)
 
                 -- Re-register in mark_cell
                 state.mark_cell[mark] = target_cell_id

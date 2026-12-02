@@ -68,6 +68,22 @@ local ok, err = pcall(function()
     render.render(buf, state.data, "invalid_id")
     local pos4 = render.cell_positions(buf)
     T.eq(#pos4, 3, "fallback full render still renders all cells")
+
+    -- Test 4: re-rendering a cell whose outputs grow must not leave stale
+    -- output headers (overlay labels) behind.
+    cell1.outputs = {
+        { output_type = "stream", name = "stdout", text = "a\n" },
+    }
+    render.render(buf, state.data, "c1")
+    cell1.outputs = {
+        { output_type = "stream", name = "stdout", text = "a\nb\nc\nd\n" },
+    }
+    render.render(buf, state.data, "c1")
+    local labels = 0
+    for _, m in ipairs(vim.api.nvim_buf_get_extmarks(buf, core.ns.out, 0, -1, { details = true })) do
+        if m[4].virt_text and m[4].virt_text[1][1]:find("output:stream") then labels = labels + 1 end
+    end
+    T.eq(labels, 1, "exactly one output header after re-render")
 end)
 
 if not ok then T.check(false, "error: " .. tostring(err)) end
